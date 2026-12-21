@@ -63,7 +63,6 @@ inline Reading dec_rpm_4000(const uint8_t*p,size_t n,uint64_t t){ // 4000 rpm@6 
 //   engine.temperature   {"temperature":{"engine":%d,"oil":%d}}
 //   driving.speedActual  {"speedActual":%hu}  (km/h, confirmed by Moe 2026-12-17)
 //   driving.gear         {"gear":%d}  1=N 2=R 3=P 5..12 = gear 1..8
-//   driving.mode         {"mode":%d}  (raw logged, not interpreted)
 // iDrive passes the field's highest number when a value is unavailable
 // (65535 rpm/speed, 255 temperature): sentinel/range rejected -> invalid
 // -> "--", never clamped. Twin DME diag stays primary; car-data RPM is
@@ -227,12 +226,40 @@ enum DmePresence { kDmeUnknown=0, kDmePresent=1, kDmeAbsent=2 };
 enum DmeMode { kDmeAuto=0, kDmeTwin=1, kDmeSingle=2 };
 static const int kDmeAbsentMisses=4;
 static const uint64_t kDmeReprobeMs=5000;  // absent DME reprobe period
+// Pace each silent bank independently. Silence cannot establish bank count.
+struct RetryDelay {
+  unsigned misses;
+  uint64_t until;
+  RetryDelay():misses(0),until(0){}
+  bool ready(uint64_t now) const { return now>=until; }
+  void result(int reply,uint64_t now) {
+    if(reply>0) { misses=0; until=0; return; }
+    if(misses<6) ++misses;
+    // Allow existing batch-size negotiation to run before slowing down.
+    if(misses>=3) until=now+(2000u<<(misses-3));
+  }
+};
+// The normal Shift page alternates banks once a second. Pair only the
+// immediately preceding successful poll with the next bank. A skipped,
+// stale or inconclusive poll provides no evidence that a bank is absent.
+struct AlternatingReply {
+  int previous;
+  uint64_t at;
+  AlternatingReply():previous(-1),at(0){}
+  bool paired(int bank,uint64_t start) const {
+    return previous==1-bank && start>=at && start-at<=1500;
+  }
+  void finish(int bank,int result,uint64_t now) {
+    previous=result>0?bank:-1;
+    at=now;
+  }
+};
 struct DmeDetector {
   int presence[2]; int miss[2];
   DmeDetector(){ presence[0]=presence[1]=kDmeUnknown; miss[0]=miss[1]=0; }
   // result: 1 answered (diag kOk incl. NRC), -1 miss (timeout/no
   // route), 0 inconclusive (busy/refused/no channel: no evidence).
-  // A miss only counts when the other DME answered the same cycle.
+  // A miss only counts with an answer from the paired bank.
   // Returns true when presence changed.
   bool feed(int bank,int result,bool other_answered){
     int before=presence[bank];

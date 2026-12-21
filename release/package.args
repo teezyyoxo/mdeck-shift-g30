@@ -1,5 +1,5 @@
 --app
-mdeck-shift
+tg-mdeck-shift
 --compat
 nbt_6.5_armv7
 --bridge
@@ -11,7 +11,7 @@ diag,touch,car-data,status,live-settings
 --bridge-diag
 12:read,13:read,18:read
 --bridge-cds
-engine.RPMSpeed,engine.temperature,driving.speedActual,driving.gear,driving.mode
+engine.RPMSpeed,engine.temperature,driving.speedActual,driving.gear
 --setting
 units|Speed units|kmh|kmh,mph
 --setting
@@ -27,7 +27,7 @@ debug_log|Debug log|off|off,on
 --icon
 release/icon.png
 --name
-MDeck Shift
+MDeck Shift Dev
 --property
 Platform|F90/G30 single/twin-DME, read-only (scaling unconfirmed)
 --property

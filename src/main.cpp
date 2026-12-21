@@ -28,7 +28,10 @@ static nbt::app::Lifecycle* g_lc=NULL;
 // (NBT_DATA_DIR/settings.txt). No data dir -> defaults, nothing written
 // anywhere else. Main thread only (input callbacks + render loop).
 static UiState g_ui; static char g_settings_path[512]="";
-static const char* kVersion="0.3.12";
+#ifndef TG_VERSION
+#define TG_VERSION "development"
+#endif
+static const char* kVersion=TG_VERSION;
 static bool g_options_saved=false;  // settings.txt existed at load
 // DME mode mirrored for the poll thread (g_ui is main-thread only).
 static volatile int g_dme_mode=kDmeAuto;
@@ -308,7 +311,8 @@ static void* poll_thread(void*){
   nbt::app::log_info("mdeck-shift diag %s (page-aware)",
     diag_ok?"ready":"unavailable");
   uint8_t buf[64]; size_t n=0;
-  DmeDetector det; uint64_t last_probe[2]={0,0};
+  AlternatingReply prior;
+  RetryDelay retries[2]; DmeDetector det; uint64_t last_probe[2]={0,0};
   int level[2]={1,1}; int reject_streak[2]={0,0};
   int timeout_streak[2]={0,0}; uint64_t level_changed[2]={0,0};
   uint64_t cycle=0; uint64_t last_diag=0;
@@ -331,11 +335,14 @@ static void* poll_thread(void*){
     bool probed[2]={false,false};
     if(diag_ok){
       for(int b=0;b<2;b++){
-        if(!warm&&g_dme_mode!=kDmeSingle&&b!=(int)(cycle%2))
+        if(!warm&&g_dme_mode!=kDmeSingle&&b!=(int)((cycle-1)%2))
           continue;  // alternate banks: 1 diag req/cycle, halved load
         if(g_dme_mode==kDmeSingle&&b==1){ skip_bank[b]=true; continue; }
         if(det.presence[b]==kDmeAbsent&&g_dme_mode!=kDmeTwin&&
            t-last_probe[b]<kDmeReprobeMs){ skip_bank[b]=true; continue; }
+        if(!g_run || !retries[b].ready(nbt::app::monotonic_ms())) {
+          skip_bank[b]=true; continue;
+        }
         last_probe[b]=t; probed[b]=true;
         uint64_t t0=nbt::app::monotonic_ms();
         if(warm&&level[b]>0){
@@ -393,12 +400,17 @@ static void* poll_thread(void*){
           nbt::app::monotonic_ms()-t0;
       }
       for(int b=0;b<2;b++) if(probed[b]){
-        bool other=probed[1-b]&&res[1-b]>0;
+        retries[b].result(res[b], nbt::app::monotonic_ms());
+        bool other=(probed[1-b]&&res[1-b]>0) ||
+                   (!warm && g_dme_mode==kDmeAuto && prior.paired(b,t));
         if(det.feed(b,res[b],other))
           nbt::app::log_info("dme %02x presence=%s (mode=%s)",
             bank_ecu(b),det.presence[b]==kDmeAbsent?"absent":
             (det.presence[b]==kDmePresent?"present":"unknown"),
             dme_mode_key(g_dme_mode)); }
+      const int bank=int((cycle-1)%2);
+      prior.finish(bank,!warm && g_dme_mode==kDmeAuto && probed[bank]?res[bank]:0,
+                   nbt::app::monotonic_ms());
       pthread_mutex_lock(&g_mu);
       g_state.dme_presence[0]=det.presence[0];
       g_state.dme_presence[1]=det.presence[1];

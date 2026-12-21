@@ -32,9 +32,10 @@ sim: build/sim
 	./build/sim screenshots
 	python3 -c "from PIL import Image;import glob,os;[(Image.open(p).save(p[:-4]+'.png'),os.remove(p)) for p in glob.glob('screenshots/*.ppm')]"
 	ls -l screenshots
-build/obj/%.o: src/%.cpp src/*.hpp
+FORK_VERSION := $(strip $(shell cat VERSION))
+build/obj/%.o: src/%.cpp src/*.hpp VERSION
 	mkdir -p build/obj
-	$(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) $(NBT_QNX_SDK_INC) $(NBT_SDK_INC) -O2 -std=c++11 -Isrc -Iglinc -c $< -o $@
+	$(NBT_QNX_CXX) $(NBT_QNX_CXXFLAGS) $(NBT_QNX_SDK_INC) $(NBT_SDK_INC) -O2 -std=c++11 -Isrc -Iglinc -DTG_VERSION='"$(FORK_VERSION)"' -c $< -o $@
 # libnbt-frontend (SaveWriter) + libnbt-sdk + mixer: this app uses neither the UI kit nor the
 # GLES2 shim. glinc/ carries a minimal GLES2/gl2.h so the build does
 # not need the SDK's OpenGL-Registry submodule checked out.

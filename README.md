@@ -1,139 +1,74 @@
-# MDeck Shift
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<p align="center">
+  <img src="docs/hero.jpg" alt="MDeck Shift · G30 edition for NBT Evo" width="1200" />
+</p>
 
-Version 0.3.12 · app id `mdeck-shift` · bridge 1.20 ·
-compat `nbt_6.5_armv7` · licence MPL-2.0 (see `LICENSE`)
+<p align="center">
+  <a href="CHANGELOG.md"><img src="docs/status.svg" alt="Preview 0.1.0 · NBT Evo · Bridge 1.20 · MPL-2.0" width="491" /></a>
+</p>
 
-MDECK SHIFT is a native QNX app for NBT EVO head units (1440x540)
-for F90/G30-platform single- and twin-DME cars. It is a shift-light dashboard
-with three top-menu sections — **SHIFT | LAUNCH | WARM-UP** — drawn
-in a charcoal telemetry theme (off-white, slate, blue, amber,
-crimson) with an original MDeck mark: three ascending bars and a
-plain MDECK wordmark. No third-party badge artwork is used.
+<p align="center">
+  <strong>Pick a shift point. See the gap.</strong><br />
+  Keep the gear in the center, watch the lights converge and review temperatures after a run.
+</p>
 
-Twin DME banks are always shown separately and **never averaged**:
-the main RPM is the higher bank, and the R/L readout pill keeps both
-banks visible. On single-DME cars (only 0x12) the app detects the
-missing second DME automatically and switches to a single-dial
-layout (see DME MODE below); values are never averaged there either.
+<p align="center">
+  <a href="#three-views">Three views</a> &nbsp;·&nbsp;
+  <a href="#build">Build</a> &nbsp;·&nbsp;
+  <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-## Screenshots
+> [!IMPORTANT]
+> **Developer preview.** This fork uses [`tg-mdeck-shift`](release/package.args) and appears as **MDeck Shift Dev**. No signed build has been published. Use the controls only while parked.
 
-Simulator renders (1440x540):
+## Three views
 
-| ![Shift dashboard](screenshots/shift-sim.png) | ![Launch timer](screenshots/shift-launch.png) |
-|---|---|
-| *SHIFT — twin-bank shift-light dashboard* | *LAUNCH — sprint timer and splits* |
-| ![Warm-up dials](screenshots/shift-warmup.png) | ![Options](screenshots/shift-options.png) |
-| *WARM-UP — oil, coolant and transmission* | *OPTIONS — units, shift point and DME mode* |
+<p align="center">
+  <img src="screenshots/shift-sim.png" alt="Shift lights" width="49%" />
+  <img src="screenshots/shift-warmup.png" alt="Warm-up display" width="49%" />
+  <br /><sub>Upstream simulator previews</sub>
+</p>
 
-## Sections
+| View | What it shows | How to use it |
+| --- | --- | --- |
+| **Shift** | Gear, speed, RPM and converging shift lights | Turn the wheel to cycle Full, Gear and RPM. |
+| **Launch** | Elapsed time and splits | Review a completed run while parked. |
+| **Warm-up** | Oil, coolant and transmission temperature | Set the oil target in Options. |
 
-- **SHIFT** — converging shift-light segments (outer pairs first,
-  blue → amber → crimson to centre, driven by the higher bank),
-  centre gear in a thin bezel, left open-arc speed, right RPM arc
-  with amber/crimson zones tracking the shift point, and a crimson
-  frame + SHIFT pill flashing at the shift point (default 6800 rpm).
-  Sub-pages FULL / GEAR / RPM cycle with wheel, tap or swipe.
-- **LAUNCH** — sprint timer armed at a standstill (push or tap ARM),
-  clock from the 5 km/h crossing back-interpolated to 0, interpolated
-  0–60/0–100/0–160/0–200 km/h splits, persisted bests with NEW BEST.
-- **WARM-UP** — oil and coolant twin-bank dials (never averaged,
-  delta pill) plus a single transmission dial, polled at 1 Hz; the
-  colder oil bank against the warm-up target drives
-  COLD / WARMING / READY. In single-DME layout oil and coolant are
-  single large dials and the one DME governs readiness.
+Open **OPTIONS** to select mph or km/h, set a shift point from 5,000 to 7,500 rpm in 100 rpm increments, or change DME mode. The lights are a visual reference. The app cannot command a shift.
 
-OPTIONS (button, OPTION key, or push) edits speed units (km/h|mph),
-shift point (5000–7500 rpm, step 100), SHIFT page, warm-up
-target, and DME MODE (AUTO|TWIN|SINGLE, default AUTO). In AUTO a
-0x13 miss (diag timeout/no-route) only counts when 0x12 answered the
-same cycle (diag ok incl. negative response = present); four
-consecutive counted misses declare 0x13 absent and switch SHIFT to
-one large RPM dial and WARM-UP to single oil/coolant dials. Both
-DMEs silent stays unknown and keeps the twin layout; 0x13 answering
-again restores twin immediately. An absent DME2 is skipped and
-reprobed every 5 s; forced SINGLE never reads 0x13, forced TWIN
-always does. LAUNCH is unchanged except its shift-light RPM source
-is the single DME in single layout. Settings persist to `settings.txt` in the app-private data
-folder (`NBT_DATA_DIR`, fsync + tmp/rename); with no data dir the
-defaults apply and nothing is written elsewhere. Touch commits on
-release; every function is also reachable by controller
-(wheel/push/tilt/OPTION/Back/Menu) — nothing is touch-only. The
-visible X EXIT button is pinned in the header and exits from
-anywhere, including over the menu.
+## Single or twin?
 
-Type is an embedded anti-aliased Noto Sans atlas (`src/font.hpp`,
-generated by `tools/make_font.py`, SIL OFL 1.1 — `FONT-LICENSE.txt`).
-The icon is original artwork generated by `tools/make_icon.py`
-(`release/ICON-LICENSE.md`).
+Auto checks the primary engine computer first. Four qualifying misses from the second bank while the first responds switch the display to a single dial. A silent connection leaves the bank count unknown. You can also select **Single** or **Twin** manually.
 
-## Data sources and capability justification
-
-Declared in `release/package.args`; diagnostics are **read-only**
-(UDS 0x22 reads only — no writes, routines, or fault clearing).
-
-| Capability | Why |
-|---|---|
-| `show`, `controller` (required) | Draw the 1440x540 UI; wheel/push/tilt/OPTION/Back/Menu carry every function. |
-| `diag` (optional), `12:read,13:read,18:read` | DME (0x12 right / 0x13 left, 0x13 absent on single-DME cars) RPM and oil/coolant temperatures; EGS (0x18) transmission temperature. Optional so the app still launches degraded on car data alone. |
-| `car-data` (optional), `--bridge-cds engine.RPMSpeed,engine.temperature,driving.speedActual,driving.gear,driving.mode` | Speed, gear and mode have no diagnostic route here; car-data RPM/temperature are labelled fallbacks only, shown only when no fresh diagnostic bank value exists, never copied into a bank dial. |
-| `touch` (optional) | Top-menu tabs, OPTIONS/EXIT/ARM buttons, taps and swipes. Optional: the manager may launch with no touch grant and the controller fallback carries the app. |
-| `status` (optional) | A ≤24-character status line at most once per second (e.g. `6120 rpm G3`). |
-| `live-settings` (optional) | Phone/Manager mirrors of the OPTIONS rows (`units`, `shift_rpm`, `mode`, `warm_target`, `dme_mode`) plus `debug_log`. A phone change while running applies on arrival; while closed it applies at startup; declared defaults never clobber saved on-car OPTIONS. |
-
-Native QNX program, not a module/guest: SDK Diag `init()` fails in
-modules. Health check (`NBT_LAUNCH=check`) exits 0 with no
-window/GL/diag. Simulator/mock data is desktop-only (`-DMDECK_SIM`,
-`build/sim`); the QNX car binary contains no sim code (the Makefile
-asserts no `--sim` / `SIM DATA` strings in the payload).
-
-## Status: proven vs unproven
-
-- RPM display is car-proven on the development (twin-DME) car.
-  The 0.3.2 single/twin auto-detection and single layout are
-  host-tested and simulator-rendered only: not yet car-tested on a
-  single-DME car, and this binary has not itself been signed or
-  submitted as a community release yet.
-- **Unconfirmed:** DID scalings (oil/coolant/transmission
-  temperatures and warm-up thresholds are candidate decodes), the
-  car-data speed unit (labelled km/h; the raw value is logged on
-  change for in-car verification; mph is a display conversion of
-  that assumed-km/h raw value), and gear codes on cars other than
-  the development car (1=N, 2=R, 3=P, 5..12 = gears 1..8).
-- Invalid, sentinel or out-of-range readings are rejected and shown
-  as `--`, never clamped or averaged into a plausible value.
-
-See `release/notes/0.3.3.md` for what changed in this variant.
+When both banks report RPM, Shift uses the higher value and keeps both readings visible. Repeated misses slow down only the affected bank. iDrive can still supply the RPM fallback. Use the timer only on a closed course and configure the display while parked.
 
 ## Build
 
-Community CI layout: this repository beside an NBTFoundry SDK
-checkout at `../sdk`, with the pinned toolchain installed inside it
-(`make -C ../sdk toolchain`). The SDK commit this release was built
-against is pinned in `release/sdk.ref`.
+The host tests need Python 3 and a C++11 compiler. Install Pillow for the optional simulator renders in `screenshots/`.
 
 ```sh
-make test        # host unit tests + package-policy check
-make sim         # desktop simulator renders into screenshots/
-make qnx         # payload: build/mdeck-shift-qnx
+make test
+make sim
 ```
 
-With the SDK/toolchain elsewhere, pass absolute overrides:
+Use the [pinned SDK](https://github.com/NBTFoundry/sdk/tree/0ea6d572efcde40a8f32a22d41b224fd50cd980b) in `../sdk` with its submodules. For the head unit, run `make -C ../sdk toolchain` once, then `make qnx`. Signing is a separate step. See the [original build and usage notes](https://github.com/mohamaddude1/mdeck-shift/blob/71068b3143b9032c6d95d28163a9a92ffcfa828e/README.md) for additional dependencies and background.
 
-```sh
-make qnx NBT_SDK_DIR=/path/to/sdk \
-         NBT_TOOLCHAIN=/path/to/nbt-toolchain-1.3.0
-```
+## Roadmap
 
-`make test` needs only a host C++ compiler and Python 3;
-`make sim` additionally needs Pillow to convert renders to PNG.
-Signing/packaging uses `release/package.args` (version 0.3.2 is
-passed to the packaging tool at signing time; `kVersion` in
-`src/main.cpp` stamps the log). An unsigned local binary is not a
-signed package.
+- [x] Prioritize the primary bank and slow retries on silent banks.
+- [ ] Check single-dial transitions and signal recovery on a physical unit.
+- [ ] Compare the warm-up indicators with independently verified temperatures.
 
-Simulator renders (layout only, synthetic data) are in
-`screenshots/`, e.g. `screenshots/shift-sim.png`,
-`screenshots/shift-launch.png`, `screenshots/shift-warmup.png`,
-`screenshots/shift-options.png`, `screenshots/shift-single.png`,
-`screenshots/shift-single-warmup.png`, `screenshots/shift-options-dme.png`.
+## Credits
+
+This independent [NBT Manager](https://github.com/NBTFoundry/manager) fork starts from [mohamaddude1/mdeck-shift](https://github.com/mohamaddude1/mdeck-shift/tree/71068b3143b9032c6d95d28163a9a92ffcfa828e) · [MPL-2.0](LICENSE). Original MDeck work by Moe Ali. See the [font license](FONT-LICENSE.txt) and [icon terms](release/ICON-LICENSE.md).
+
+---
+
+<p align="center">
+  <strong>G30 &nbsp; / &nbsp; NBT Evo</strong><br />
+  <a href="https://github.com/teezyyoxo/mdeck-engine-codes-g30">MDeck Engine Codes</a> &nbsp;·&nbsp; <a href="https://github.com/teezyyoxo/mdeck-gauges-g30">MDeck Gauges</a> &nbsp;·&nbsp; <strong>MDeck Shift</strong> &nbsp;·&nbsp; <a href="https://github.com/teezyyoxo/nbt-manager-decks-g30">NBT Manager Decks</a><br />
+  <a href="https://github.com/teezyyoxo/bmw-evo-compass-g30">Compass</a> &nbsp;·&nbsp; <a href="https://github.com/teezyyoxo/nf-gauges-g30">Gauges</a> &nbsp;·&nbsp; <a href="https://github.com/teezyyoxo/nf-diagnostics-g30">Diagnostics</a> &nbsp;·&nbsp; <a href="https://github.com/teezyyoxo/nf-aura-g30">Aura</a>
+</p>
