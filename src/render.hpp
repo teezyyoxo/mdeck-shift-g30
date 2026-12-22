@@ -331,10 +331,10 @@ inline void footer(FB&f,int page,int pages){
   // material for the driver.)
   if(pages>1){
     float total=0; for(int i=0;i<pages;i++) total+=(i==page?27:8)+10;
-    float x=FB::W/2-total/2+5;
+    float x=80-total/2+5;
     for(int i=0;i<pages;i++){
       if(i==page){ rrect(f,x,520,27,7,3.5f,kIceLite); x+=37; }
       else { disc(f,x+4,523.5f,3.6f,kFaint,0.55f); x+=18; } }
     char b[16]; snprintf(b,sizeof b,"%d / %d",page+1,pages);
-    text_r(f,FB::W-38,515,b,15,kFaint,2); } }
+    text(f,142,515,b,15,kFaint,2); } }
 } // namespace mdeck

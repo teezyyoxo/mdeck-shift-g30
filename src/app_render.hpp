@@ -491,10 +491,9 @@ inline void render_shift(FB&f,const State&s,uint64_t now_ms,
   if(u.top_focus)
     text_c(f,720,515,"ROTATE SELECT  PUSH GO  TILT DOWN BACK",
            15,kIceLite,2.5f);
-  else if(u.set.mode<kShiftPageCount){
-    footer(f,u.set.mode,kShiftPageCount);
-    text(f,38,512,"TILT UP: TOP MENU",15,kFaint,2); }
-  else text_c(f,720,515,"TILT UP: TOP MENU",15,kFaint,2.5f);
+  else {
+    if(u.set.mode<kShiftPageCount) footer(f,u.set.mode,kShiftPageCount);
+    text_c(f,FB::W/2,515,"TILT UP: TOP MENU",15,kFaint,2.5f); }
   options_button(f,u);
   if(u.menu_open) render_menu(f,u);
   exit_button(f,u);        // over the menu dim: always visible
