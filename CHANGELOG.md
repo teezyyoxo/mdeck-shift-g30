@@ -5,7 +5,14 @@ This fork tracks its own [VERSION](VERSION). The development packages use [`tg-m
 
 ## 0.1.2 · December 22, 2026
 
-- Center footer instructions and move page dots to the left.
+- Centered the top-menu hint on Shift, [Launch](screenshots/shift-launch.png) and [Warm-up](screenshots/shift-warmup.png).
+- Grouped the page dots and page number on the lower left to keep the middle clear.
+
+![Shift lights approaching the configured RPM with the gear centered](screenshots/shift-sim.png)
+
+[View all screenshots](README.md#screenshots) · Developer preview 0.1.2 · Sequence 1002
+
+Desktop simulation. In-car testing is pending.
 
 ## 0.1.1 · December 22, 2026
 

@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="#three-views">Three views</a> &nbsp;·&nbsp;
+  <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
   <a href="#build">Build</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
@@ -24,12 +25,6 @@
 
 ## Three views
 
-<p align="center">
-  <img src="screenshots/shift-sim.png" alt="Shift lights" width="49%" />
-  <img src="screenshots/shift-warmup.png" alt="Warm-up display" width="49%" />
-  <br /><sub>Upstream simulator previews</sub>
-</p>
-
 | View | What it shows | How to use it |
 | --- | --- | --- |
 | **Shift** | Gear, speed, RPM and converging shift lights | Turn the wheel to cycle Full, Gear and RPM. |
@@ -37,6 +32,22 @@
 | **Warm-up** | Oil, coolant and transmission temperature | Set the oil target in Options. |
 
 Open **OPTIONS** to select mph or km/h, set a shift point from 5,000 to 7,500 rpm in 100 rpm increments, or change DME mode. The lights are a visual reference. The app cannot command a shift.
+
+## Screenshots
+
+These 0.1.2 simulator screens show the centered top-menu hint. The page dots and counter share the lower left. All speeds and split times are simulated.
+
+**Shift lights**
+
+![Shift lights approaching the configured RPM with the gear centered](screenshots/shift-sim.png)
+
+**Launch**
+
+![Simulated completed run with elapsed time and splits](screenshots/shift-launch.png)
+
+**Warm-up**
+
+![Oil, coolant and transmission temperatures with the third page selected](screenshots/shift-warmup.png)
 
 ## Single or twin?
 
@@ -46,7 +57,7 @@ When both banks report RPM, Shift uses the higher value and keeps both readings 
 
 ## Updating a Dev install
 
-Sign sequence 1001 with the same developer key used for the previous Dev installation. During an update, the app now holds its lease and sends heartbeats until Manager ends the check. This check opens no display and requests no vehicle data. Normal launches and permissions are unchanged.
+For 0.1.2, sign sequence **1002** with the same developer key you used for the previous Dev installation. During an update, the app holds its lease and sends heartbeats until Manager ends the check. This check opens no display and requests no vehicle data. Normal launches and permissions are unchanged.
 
 Run `python3 tests/check_update.py PATH_TO_HOST_BINARY` on Linux to check the lease, heartbeats and shutdown with the desktop app. Use a build of `src/main.cpp` linked to the pinned host SDK.
 
