@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="docs/status.svg" alt="Preview 0.1.0 · NBT Evo · Bridge 1.20 · MPL-2.0" width="491" /></a>
+  <a href="CHANGELOG.md"><img src="docs/status.svg" alt="Preview 0.1.1 · NBT Evo · Bridge 1.20 · MPL-2.0" width="491" /></a>
 </p>
 
 <p align="center">
@@ -43,6 +43,12 @@ Open **OPTIONS** to select mph or km/h, set a shift point from 5,000 to 7,500 rp
 Auto checks the primary engine computer first. Four qualifying misses from the second bank while the first responds switch the display to a single dial. A silent connection leaves the bank count unknown. You can also select **Single** or **Twin** manually.
 
 When both banks report RPM, Shift uses the higher value and keeps both readings visible. Repeated misses slow down only the affected bank. iDrive can still supply the RPM fallback. Use the timer only on a closed course and configure the display while parked.
+
+## Updating a Dev install
+
+Sign sequence 1001 with the same developer key used for the previous Dev installation. During an update, the app now holds its lease and sends heartbeats until Manager ends the check. This check opens no display and requests no vehicle data. Normal launches and permissions are unchanged.
+
+Run `python3 tests/check_update.py PATH_TO_HOST_BINARY` on Linux to check the lease, heartbeats and shutdown with the desktop app. Use a build of `src/main.cpp` linked to the pinned host SDK.
 
 ## Build
 
